@@ -3,518 +3,660 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Retro Bowl Mini</title>
+  <title>Retro Bowl Classic Edition</title>
   <style>
-    * { box-sizing: border-box; font-family: monospace; }
+    * { box-sizing: border-box; font-family: 'Courier New', Courier, monospace; user-select: none; }
     body {
       margin: 0;
-      background: #14181f;
-      color: #f4f6f9;
+      background: #11161d;
+      color: #f8f9fa;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px;
+      padding: 12px;
     }
-    h1 { margin: 0 0 10px; font-size: 24px; letter-spacing: 2px; color: #ffd166; }
-    .hud {
-      width: 800px;
+    .topbar {
+      width: 840px;
       max-width: 100%;
+      background: #1d2633;
+      border: 3px solid #f8f9fa;
+      padding: 8px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #222834;
-      padding: 10px 14px;
-      border: 2px solid #394254;
-      border-radius: 6px;
-      margin-bottom: 10px;
+      font-weight: bold;
       font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      background: #ffb703;
+      color: #11161d;
+      padding: 2px 7px;
+      border-radius: 3px;
     }
     canvas {
-      background: #2e7d32;
-      border: 3px solid #f4f6f9;
-      border-radius: 6px;
+      background: #2b8a3e;
+      border: 3px solid #f8f9fa;
+      image-rendering: pixelated;
       max-width: 100%;
       cursor: crosshair;
-      display: block;
     }
-    .panel {
-      width: 800px;
+    .controls {
+      width: 840px;
       max-width: 100%;
-      background: #222834;
-      border: 2px solid #394254;
-      border-radius: 6px;
-      padding: 12px 14px;
-      margin-top: 10px;
+      background: #1d2633;
+      border: 3px solid #f8f9fa;
+      padding: 10px 14px;
+      margin-top: 8px;
     }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     button {
-      background: #ffd166;
-      color: #14181f;
-      border: none;
-      padding: 7px 12px;
+      background: #ffb703;
+      color: #11161d;
+      border: 2px solid #f8f9fa;
+      padding: 6px 12px;
       font-weight: bold;
-      border-radius: 4px;
       cursor: pointer;
+      font-size: 13px;
     }
-    button:hover { background: #ffe08a; }
-    button.secondary { background: #3b465c; color: #f4f6f9; }
-    button.secondary:hover { background: #4c5a75; }
-    input.savebox {
-      width: 240px;
-      padding: 6px 8px;
-      background: #14181f;
-      color: #a8ffbf;
-      border: 1px solid #4c5a75;
-      border-radius: 4px;
+    button:hover { background: #ffd166; }
+    button.alt { background: #334155; color: #f8f9fa; }
+    button.alt:hover { background: #475569; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .card {
+      background: #11161d;
+      border: 2px solid #475569;
+      padding: 8px;
       font-size: 12px;
     }
-    .status { margin-top: 8px; font-size: 13px; color: #90e0ef; min-height: 18px; }
+    .status {
+      margin-top: 8px;
+      color: #8ecae6;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h1>RETRO BOWL MINI</h1>
 
-  <div class="hud">
-    <div><strong>TEAM:</strong> <span id="hudTeam"></span> (<span id="hudRecord"></span>)</div>
-    <div><strong>WK:</strong> <span id="hudWeek"></span> | <strong>COINS:</strong> <span id="hudCoins"></span></div>
-    <div><strong>SCORE:</strong> <span id="hudScore"></span> | <strong>DOWN:</strong> <span id="hudDown"></span></div>
+  <div class="topbar">
+    <div><span class="badge" id="uiTeam">COLUMBUS</span> <span id="uiRecord">0-0</span> | YR <span id="uiYear">1</span> WK <span id="uiWeek">1</span></div>
+    <div>Q<span id="uiQtr">1</span> <span id="uiClock">2:00</span> | <span id="uiScore">YOU 0 - 0 CPU</span></div>
+    <div>CC: <span class="badge" id="uiCC">15</span> | FANS: <span id="uiFans">50%</span></div>
   </div>
 
-  <canvas id="field" width="800" height="420"></canvas>
+  <canvas id="game" width="840" height="440"></canvas>
 
-  <div class="panel">
-    <div class="row">
-      <div>
-        <button id="btnPlayDrive">Start / Next Play</button>
-        <button id="btnSimGame" class="secondary">Sim Rest of Game</button>
-        <button id="btnUpgradeQB" class="secondary">Upgrade QB (5c)</button>
-        <button id="btnUpgradeWR" class="secondary">Upgrade WR (5c)</button>
-      </div>
-      <div>
-        <input id="saveCode" class="savebox" placeholder="Save code..." />
-        <button id="btnExport" class="secondary">Export Save</button>
-        <button id="btnImport" class="secondary">Load Save</button>
-        <button id="btnReset" class="secondary">New Career</button>
+  <div class="controls">
+    <div class="tabs">
+      <button onclick="showTab('fieldTab')">Field Controls</button>
+      <button class="alt" onclick="showTab('officeTab')">Front Office & Roster</button>
+      <button class="alt" onclick="showTab('saveTab')">Save / Load</button>
+      <button id="btnAction" onclick="handleMainAction()">Snap Ball</button>
+    </div>
+
+    <div id="fieldTab">
+      <div class="grid">
+        <div class="card"><strong>PASSING:</strong> Drag backward from QB to aim dotted arc, release to throw.</div>
+        <div class="card"><strong>HANDOFF / RUN:</strong> Click the green RB circle before throwing, or press <strong>SPACE</strong> to scramble QB.</div>
+        <div class="card"><strong>JUKE / DIVE:</strong> Use <strong>W/S or Up/Down</strong> to dodge; press <strong>SHIFT</strong> to juke/dive forward.</div>
+        <div class="card"><strong>4TH DOWN / PAT:</strong> Prompted automatically on 4th down or after a Touchdown.</div>
       </div>
     </div>
-    <div class="status" id="statusText">Drag backward from QB to pass, or press Space to run. Progress auto-saves.</div>
+
+    <div id="officeTab" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <strong>QB ARM & ACCURACY</strong><br/>Rating: <span id="statQB"></span> ★<br/>
+          <button style="margin-top:5px" onclick="upgrade('qb', 5)">Upgrade (5 CC)</button>
+        </div>
+        <div class="card">
+          <strong>WR1 / WR2 SPEED</strong><br/>Rating: <span id="statWR"></span> ★<br/>
+          <button style="margin-top:5px" onclick="upgrade('wr', 5)">Upgrade (5 CC)</button>
+        </div>
+        <div class="card">
+          <strong>RB POWER & SPEED</strong><br/>Rating: <span id="statRB"></span> ★<br/>
+          <button style="margin-top:5px" onclick="upgrade('rb', 5)">Upgrade (5 CC)</button>
+        </div>
+        <div class="card">
+          <strong>DEFENSE COORDINATOR</strong><br/>Rating: <span id="statDEF"></span> ★<br/>
+          <button style="margin-top:5px" onclick="upgrade('def', 6)">Upgrade (6 CC)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="saveTab" class="hidden">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input id="teamInput" placeholder="Team Name (e.g. OHIO)" style="padding:6px; background:#11161d; color:#fff; border:2px solid #475569;" />
+        <button onclick="renameTeam()">Set Team Name</button>
+        <button class="alt" onclick="exportSave()">Copy Save Code</button>
+        <button class="alt" onclick="importSave()">Paste Save Code</button>
+        <button class="alt" onclick="resetSave()">Reset Career</button>
+      </div>
+    </div>
+
+    <div class="status" id="status">Press "Snap Ball" to start Week 1! Progress saves automatically.</div>
   </div>
 
 <script>
-const STORAGE_KEY = "retro_bowl_mini_save_v1";
-const canvas = document.getElementById("field");
+const SAVE_KEY = "retro_bowl_classic_v1";
+const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const defaultState = () => ({
-  team: "OHIO",
+const defaultCareer = () => ({
+  team: "COLUMBUS",
+  year: 1,
+  week: 1,
   wins: 0,
   losses: 0,
-  week: 1,
-  coins: 10,
-  qbLevel: 1,
-  wrLevel: 1
+  cc: 15,
+  fans: 55,
+  qb: 1,
+  wr: 1,
+  rb: 1,
+  def: 1
 });
 
 let career = loadCareer();
 
 function loadCareer() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) };
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? { ...defaultCareer(), ...JSON.parse(raw) } : defaultCareer();
   } catch {
-    return defaultState();
+    return defaultCareer();
   }
 }
 
-function saveCareer(msg = "Progress saved.") {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(career));
-  setStatus(msg);
-  updateHUD();
+function saveCareer(msg) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(career));
+  if (msg) setStatus(msg);
+  refreshUI();
 }
 
-function setStatus(text) {
-  document.getElementById("statusText").textContent = text;
+function setStatus(t) {
+  document.getElementById("status").textContent = t;
 }
 
-let match = {
-  active: false,
-  phase: "pre", // pre, aiming, thrown, running, end
+function showTab(id) {
+  ["fieldTab", "officeTab", "saveTab"].forEach(t => {
+    document.getElementById(t).classList.toggle("hidden", t !== id);
+  });
+}
+
+let game = {
+  state: "presnap", // presnap, aiming, air, run, pat, fourth, gameover
+  qtr: 1,
+  clock: 120,
   myScore: 0,
   oppScore: 0,
   down: 1,
   toGo: 10,
-  yardLine: 25, // 0..100 (100 = TD)
-  qb: { x: 140, y: 210, r: 10, hasBall: true },
-  wr: { x: 220, y: 110, r: 10, routeY: 90 },
-  ball: { x: 140, y: 210, vx: 0, vy: 0, inAir: false },
+  yard: 25,
+  qb: { x: 160, y: 220 },
+  rb: { x: 135, y: 255 },
+  wr1: { x: 210, y: 95, targetY: 75, route: "post" },
+  wr2: { x: 210, y: 345, targetY: 365, route: "streak" },
+  ball: { x: 160, y: 220, z: 0, vx: 0, vy: 0, vz: 0 },
+  carrier: null,
   defenders: [],
   dragStart: null,
-  dragCurr: null,
-  jukeCooldown: 0
+  dragNow: null,
+  jukeTimer: 0
 };
 
+function yardToX(y) {
+  return 80 + (y / 100) * 680;
+}
+
+function xToYard(x) {
+  return Math.round(((x - 80) / 680) * 100);
+}
+
 function setupPlay() {
-  const startX = 80 + (match.yardLine / 100) * 640;
-  match.qb = { x: startX, y: 210, r: 10, hasBall: true };
-  match.wr = {
-    x: startX + 70,
-    y: match.yardLine % 2 === 0 ? 100 : 320,
-    r: 10,
-    routeY: match.yardLine % 2 === 0 ? 75 : 345
-  };
-  match.ball = { x: match.qb.x, y: match.qb.y, vx: 0, vy: 0, inAir: false };
-  match.defenders = [
-    { x: Math.min(740, startX + 140), y: 120, r: 10, speed: 1.55 },
-    { x: Math.min(740, startX + 160), y: 210, r: 10, speed: 1.65 },
-    { x: Math.min(740, startX + 140), y: 300, r: 10, speed: 1.55 }
-  ];
-  match.phase = "aiming";
-  match.active = true;
-  setStatus(`Down ${match.down} & ${match.toGo} at own ${match.yardLine} yd line. Drag back to throw!`);
-}
-
-function startNewGame() {
-  match.myScore = 0;
-  match.oppScore = 0;
-  match.down = 1;
-  match.toGo = 10;
-  match.yardLine = 25;
-  setupPlay();
-}
-
-function finishDrive(yardsGained, turnover = false, td = false) {
-  match.active = false;
-  match.phase = "pre";
-
-  if (td) {
-    match.myScore += 7;
-    setStatus("TOUCHDOWN! +7 points.");
-  } else if (turnover) {
-    setStatus("TURNOVER! Defense held.");
-  } else {
-    const newYard = Math.max(1, Math.min(99, match.yardLine + yardsGained));
-    const gained = newYard - match.yardLine;
-    match.yardLine = newYard;
-
-    if (gained >= match.toGo) {
-      match.down = 1;
-      match.toGo = Math.min(10, 100 - match.yardLine);
-      setStatus(`First down! Gained ${gained} yards.`);
-    } else {
-      match.down += 1;
-      match.toGo = Math.max(1, match.toGo - gained);
-      if (match.down > 4) {
-        setStatus("Turnover on downs!");
-        turnover = true;
-      } else {
-        setStatus(`Gained ${gained} yards. Down ${match.down}.`);
-      }
-    }
-  }
-
-  if (td || turnover) {
-    // Opponent possession simulation
-    const oppPts = Math.random() < 0.35 ? 7 : (Math.random() < 0.65 ? 3 : 0);
-    match.oppScore += oppPts;
-    match.down = 1;
-    match.toGo = 10;
-    match.yardLine = 25;
-    if (oppPts > 0) {
-      setStatus(prev => `${prev} Opponent scored ${oppPts}.`);
-    }
-  }
-
-  // End game after 4 possessions/drives
-  if (match.down === 1 && match.yardLine === 25 && (match.myScore + match.oppScore >= 14 || match.down > 4)) {
-    endMatch();
-  }
-  updateHUD();
-}
-
-function endMatch() {
-  match.active = false;
-  match.phase = "end";
-  const won = match.myScore >= match.oppScore;
-  if (won) {
-    career.wins += 1;
-    career.coins += 8;
-  } else {
-    career.losses += 1;
-    career.coins += 3;
-  }
-  career.week += 1;
-  saveCareer(
-    `${won ? "WIN" : "LOSS"} (${match.myScore}-${match.oppScore})! Week ${career.week} unlocked & saved.`
-  );
-}
-
-function simRestOfGame() {
-  if (match.phase === "end") startNewGame();
-  while (match.phase !== "end") {
-    const roll = Math.random();
-    if (roll < 0.35) match.myScore += 7;
-    else if (roll < 0.55) match.myScore += 3;
-    if (Math.random() < 0.4) match.oppScore += Math.random() < 0.6 ? 7 : 3;
-    endMatch();
-    break;
-  }
-}
-
-const keys = {};
-window.addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-  if (e.code === "Space" && match.active && match.phase === "aiming") {
-    e.preventDefault();
-    match.phase = "running";
-    setStatus("QB scrambling! Steer with WASD/Arrows, Shift to juke.");
-  }
-  if (e.key === "Shift" && match.jukeCooldown <= 0 && match.phase === "running") {
-    match.qb.y += (Math.random() < 0.5 ? -24 : 24);
-    match.qb.y = Math.max(40, Math.min(380, match.qb.y));
-    match.jukeCooldown = 25;
-  }
-});
-window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
-
-canvas.addEventListener("mousedown", e => {
-  if (!match.active || match.phase !== "aiming") return;
-  const rect = canvas.getBoundingClientRect();
-  match.dragStart = {
-    x: (e.clientX - rect.left) * (canvas.width / rect.width),
-    y: (e.clientY - rect.top) * (canvas.height / rect.height)
-  };
-  match.dragCurr = { ...match.dragStart };
-});
-
-canvas.addEventListener("mousemove", e => {
-  if (!match.dragStart) return;
-  const rect = canvas.getBoundingClientRect();
-  match.dragCurr = {
-    x: (e.clientX - rect.left) * (canvas.width / rect.width),
-    y: (e.clientY - rect.top) * (canvas.height / rect.height)
-  };
-});
-
-window.addEventListener("mouseup", () => {
-  if (!match.dragStart || !match.dragCurr || match.phase !== "aiming") {
-    match.dragStart = null;
-    match.dragCurr = null;
+  if (game.state === "gameover") {
+    startNewMatch();
     return;
   }
-  const dx = match.dragStart.x - match.dragCurr.x;
-  const dy = match.dragStart.y - match.dragCurr.y;
-  const power = Math.min(14, Math.hypot(dx, dy) / 12);
-  if (power > 1.5) {
-    const angle = Math.atan2(dy, dx);
-    const qbBoost = 1 + (career.qbLevel - 1) * 0.08;
-    match.ball.x = match.qb.x;
-    match.ball.y = match.qb.y;
-    match.ball.vx = Math.cos(angle) * power * qbBoost;
-    match.ball.vy = Math.sin(angle) * power * qbBoost;
-    match.ball.inAir = true;
-    match.qb.hasBall = false;
-    match.phase = "thrown";
+  const losX = yardToX(game.yard);
+  game.qb = { x: losX - 22, y: 220 };
+  game.rb = { x: losX - 42, y: 252 };
+  const routeFlip = game.down % 2 === 0;
+  game.wr1 = { x: losX, y: 90, targetY: routeFlip ? 165 : 65 };
+  game.wr2 = { x: losX, y: 350, targetY: routeFlip ? 280 : 375 };
+  game.ball = { x: game.qb.x, y: game.qb.y, z: 0, vx: 0, vy: 0, vz: 0 };
+  game.carrier = null;
+
+  const dSpeed = 1.45 + Math.min(0.8, career.week * 0.04);
+  game.defenders = [
+    { x: Math.min(750, losX + 95), y: 95, speed: dSpeed },
+    { x: Math.min(750, losX + 115), y: 220, speed: dSpeed * 1.05 },
+    { x: Math.min(750, losX + 95), y: 345, speed: dSpeed },
+    { x: Math.min(750, losX + 190), y: 165, speed: dSpeed * 0.95 },
+    { x: Math.min(750, losX + 190), y: 285, speed: dSpeed * 0.95 }
+  ];
+
+  game.state = "aiming";
+  document.getElementById("btnAction").textContent = "Scramble QB (Space)";
+  setStatus(`Q${game.qtr} | ${game.down} & ${game.toGo} on the ${game.yard} yd line. Drag back from QB or click RB!`);
+}
+
+function handleMainAction() {
+  if (game.state === "presnap" || game.state === "gameover") {
+    setupPlay();
+  } else if (game.state === "aiming") {
+    handoffOrRun(game.qb, "QB scrambles!");
+  } else if (game.state === "fourth") {
+    kickFieldGoal();
+  } else if (game.state === "pat") {
+    game.myScore += 1;
+    afterScore("PAT GOOD! +1 pt.");
   }
-  match.dragStart = null;
-  match.dragCurr = null;
-});
+}
 
-function update() {
-  if (match.jukeCooldown > 0) match.jukeCooldown--;
-  if (!match.active) return;
+function handoffOrRun(player, label) {
+  game.carrier = player;
+  game.state = "run";
+  document.getElementById("btnAction").textContent = "Juke / Dive (Shift)";
+  setStatus(label);
+}
 
-  const wrSpeed = 1.6 + (career.wrLevel - 1) * 0.2;
-  const qbSpeed = 2.2 + (career.qbLevel - 1) * 0.15;
+function kickFieldGoal() {
+  const dist = 117 - game.yard;
+  const makeChance = Math.max(0.25, 0.95 - (dist - 25) * 0.015);
+  if (Math.random() < makeChance) {
+    game.myScore += 3;
+    afterScore(`${dist}-YD FIELD GOAL IS GOOD! +3 pts.`);
+  } else {
+    setStatus(`${dist}-yd Field Goal MISSED! Turnover on downs.`);
+    simDefensePossession();
+  }
+}
 
-  // WR runs route
-  if (match.phase === "aiming" || match.phase === "thrown") {
-    match.wr.x += wrSpeed;
-    match.wr.y += Math.sign(match.wr.routeY - match.wr.y) * 1.1;
+function afterScore(msg) {
+  setStatus(msg);
+  simDefensePossession();
+}
+
+function simDefensePossession() {
+  game.clock -= 22;
+  const defStopChance = 0.42 + career.def * 0.08;
+  if (Math.random() > defStopChance) {
+    const oppPts = Math.random() < 0.65 ? 7 : 3;
+    game.oppScore += oppPts;
+    setStatus(document.getElementById("status").textContent + ` CPU drove and scored ${oppPts}!`);
+  } else {
+    setStatus(document.getElementById("status").textContent + " Your defense forced a punt!");
   }
 
-  // Ball in air
-  if (match.phase === "thrown" && match.ball.inAir) {
-    match.ball.x += match.ball.vx;
-    match.ball.y += match.ball.vy;
+  game.down = 1;
+  game.toGo = 10;
+  game.yard = 25;
+  game.state = "presnap";
+  document.getElementById("btnAction").textContent = "Snap Ball";
+  checkClock();
+  refreshUI();
+}
 
-    // Check WR catch
+function checkClock() {
+  if (game.clock <= 0) {
+    if (game.qtr < 4) {
+      game.qtr += 1;
+      game.clock = 120;
+    } else {
+      finishMatch();
+    }
+  }
+}
+
+function finishMatch() {
+  game.state = "gameover";
+  document.getElementById("btnAction").textContent = "Play Next Week";
+  const won = game.myScore >= game.oppScore;
+  if (won) {
+    career.wins += 1;
+    const ccEarned = 6 + Math.floor(career.fans / 25);
+    career.cc += ccEarned;
+    career.fans = Math.min(100, career.fans + 6);
 Use code with caution.
-if (Math.hypot(match.ball.x - match.wr.x, match.ball.y - match.wr.y) < 18) {
-match.ball.inAir = false;
-match.phase = "running";
-match.qb.x = match.wr.x;
-match.qb.y = match.wr.y;
-setStatus("CAUGHT! Run for the end zone!");
-} else if (
-match.ball.x < 0 || match.ball.x > canvas.width ||
-match.ball.y < 0 || match.ball.y > canvas.height ||
-Math.hypot(match.ball.vx, match.ball.vy) < 1.2
-) {
-// Check defender interception
-const intDef = match.defenders.find(d => Math.hypot(d.x - match.ball.x, d.y - match.ball.y) < 16);
-if (intDef) {
-finishDrive(0, true, false);
+saveCareer(FINAL: ${career.team} ${game.myScore} - ${game.oppScore} CPU. WIN! +${ccEarned} CC saved.);
 } else {
-finishDrive(0, false, false);
+career.losses += 1;
+career.cc += 2;
+career.fans = Math.max(10, career.fans - 5);
+saveCareer(FINAL: ${career.team} ${game.myScore} - ${game.oppScore} CPU. LOSS. +2 CC saved.);
 }
+career.week += 1;
+if (career.week > 17) {
+career.week = 1;
+career.year += 1;
+}
+saveCareer();
+}
+function startNewMatch() {
+game.qtr = 1;
+game.clock = 120;
+game.myScore = 0;
+game.oppScore = 0;
+game.down = 1;
+game.toGo = 10;
+game.yard = 25;
+game.state = "presnap";
+setupPlay();
+}
+function resolveTackle(endX) {
+game.clock -= 14;
+const newYard = Math.max(1, Math.min(99, xToYard(endX)));
+const gained = newYard - game.yard;
+game.yard = newYard;
+if (gained >= game.toGo) {
+game.down = 1;
+game.toGo = Math.min(10, 100 - game.yard);
+game.state = "presnap";
+document.getElementById("btnAction").textContent = "Snap Ball";
+setStatus(FIRST DOWN! Gained ${gained} yds.);
+} else {
+game.down += 1;
+game.toGo = Math.max(1, game.toGo - gained);
+if (game.down === 4) {
+game.state = "fourth";
+document.getElementById("btnAction").textContent = Kick FG (${117 - game.yard} yds);
+setStatus(4th & ${game.toGo}! Click "Kick FG" or drag QB to go for it!);
+} else if (game.down > 4) {
+setStatus("Turnover on downs!");
+simDefensePossession();
+return;
+} else {
+game.state = "presnap";
+document.getElementById("btnAction").textContent = "Snap Ball";
+setStatus(Tackled after ${gained} yds. ${game.down} & ${game.toGo}.);
+}
+}
+checkClock();
+refreshUI();
+}
+const keys = {};
+window.addEventListener("keydown", e => {
+keys[e.key.toLowerCase()] = true;
+if (e.code === "Space") {
+e.preventDefault();
+if (game.state === "aiming") handoffOrRun(game.qb, "QB scrambles!");
+else if (game.state === "presnap") setupPlay();
+}
+if (e.key === "Shift" && game.state === "run" && game.jukeTimer <= 0 && game.carrier) {
+game.carrier.x += 18;
+game.jukeTimer = 28;
+}
+});
+window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener("mousedown", e => {
+const rect = canvas.getBoundingClientRect();
+const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+if (game.state === "fourth") {
+setupPlay();
 return;
 }
-match.ball.vx *= 0.985;
-match.ball.vy *= 0.985;
+if (game.state !== "aiming") return;
+// Click RB to hand off
+if (Math.hypot(mx - game.rb.x, my - game.rb.y) < 22) {
+handoffOrRun(game.rb, "Handoff to RB! Use W/S or Up/Down to weave!");
+return;
 }
-// Runner movement
-if (match.phase === "running") {
-let mx = 1.1;
-let my = 0;
-if (keys["arrowleft"] || keys["a"]) mx -= qbSpeed * 0.6;
-if (keys["arrowright"] || keys["d"]) mx += qbSpeed * 0.7;
-if (keys["arrowup"] || keys["w"]) my -= qbSpeed;
-if (keys["arrowdown"] || keys["s"]) my += qbSpeed;
-match.qb.x = Math.max(60, Math.min(760, match.qb.x + mx));
-match.qb.y = Math.max(30, Math.min(390, match.qb.y + my));
-match.ball.x = match.qb.x;
-match.ball.y = match.qb.y;
-if (match.qb.x >= 725) {
-finishDrive(100 - match.yardLine, false, true);
+game.dragStart = { x: mx, y: my };
+game.dragNow = { x: mx, y: my };
+});
+canvas.addEventListener("mousemove", e => {
+if (!game.dragStart) return;
+const rect = canvas.getBoundingClientRect();
+game.dragNow = {
+x: (e.clientX - rect.left) * (canvas.width / rect.width),
+y: (e.clientY - rect.top) * (canvas.height / rect.height)
+};
+});
+window.addEventListener("mouseup", () => {
+if (!game.dragStart || !game.dragNow || game.state !== "aiming") {
+game.dragStart = null;
+return;
+}
+const dx = game.dragStart.x - game.dragNow.x;
+const dy = game.dragStart.y - game.dragNow.y;
+const dist = Math.hypot(dx, dy);
+if (dist > 15) {
+const power = Math.min(13.5, dist / 11) * (1 + (career.qb - 1) * 0.06);
+const ang = Math.atan2(dy, dx);
+game.ball.x = game.qb.x;
+game.ball.y = game.qb.y;
+game.ball.vx = Math.cos(ang) * power;
+game.ball.vy = Math.sin(ang) * power;
+game.ball.vz = Math.min(5.5, power * 0.42);
+game.ball.z = 4;
+game.state = "air";
+}
+game.dragStart = null;
+game.dragNow = null;
+});
+function update() {
+if (game.jukeTimer > 0) game.jukeTimer--;
+const wrSpd = 1.65 + (career.wr - 1) * 0.18;
+const rbSpd = 1.9 + (career.rb - 1) * 0.2;
+if (game.state === "aiming" || game.state === "air") {
+[game.wr1, game.wr2].forEach(w => {
+w.x = Math.min(775, w.x + wrSpd);
+w.y += Math.sign(w.targetY - w.y) * 1.15;
+});
+}
+if (game.state === "air") {
+game.ball.x += game.ball.vx;
+game.ball.y += game.ball.vy;
+game.ball.z += game.ball.vz;
+game.ball.vz -= 0.19;
+// Catch check when ball is low enough
+if (game.ball.z <= 12) {
+for (const w of [game.wr1, game.wr2]) {
+if (Math.hypot(game.ball.x - w.x, game.ball.y - w.y) < 18) {
+handoffOrRun(w, "COMPLETE! Run for the end zone!");
 return;
 }
 }
-// Defenders chase ball carrier or WR
-const target = match.phase === "running" ? match.qb : match.wr;
-for (const d of match.defenders) {
+for (const d of game.defenders) {
+if (Math.hypot(game.ball.x - d.x, game.ball.y - d.y) < 15) {
+setStatus("INTERCEPTED! Turnover!");
+simDefensePossession();
+return;
+}
+}
+}
+if (game.ball.z <= 0 || game.ball.x > 820 || game.ball.y < 10 || game.ball.y > 430) {
+game.clock -= 8;
+game.down += 1;
+if (game.down === 4) {
+game.state = "fourth";
+document.getElementById("btnAction").textContent = Kick FG (${117 - game.yard} yds);
+setStatus(Incomplete! 4th & ${game.toGo}.);
+} else if (game.down > 4) {
+setStatus("Incomplete on 4th down! Turnover.");
+simDefensePossession();
+} else {
+game.state = "presnap";
+document.getElementById("btnAction").textContent = "Snap Ball";
+setStatus(Incomplete pass. ${game.down} & ${game.toGo}.);
+}
+checkClock();
+refreshUI();
+return;
+}
+}
+if (game.state === "run" && game.carrier) {
+const spd = game.carrier === game.rb ? rbSpd : wrSpd;
+game.carrier.x += spd * 1.15;
+if (keys["w"] || keys["arrowup"]) game.carrier.y -= spd * 1.15;
+if (keys["s"] || keys["arrowdown"]) game.carrier.y += spd * 1.15;
+if (keys["a"] || keys["arrowleft"]) game.carrier.x -= spd * 0.5;
+game.carrier.y = Math.max(25, Math.min(415, game.carrier.y));
+game.ball.x = game.carrier.x;
+game.ball.y = game.carrier.y;
+if (game.carrier.x >= 760) {
+game.myScore += 6;
+game.state = "pat";
+document.getElementById("btnAction").textContent = "Kick Extra Point (+1)";
+setStatus("TOUCHDOWN! +6 pts! Click 'Kick Extra Point' or snap for 2!");
+refreshUI();
+return;
+}
+}
+if (game.state === "aiming" || game.state === "air" || game.state === "run") {
+const target = game.state === "run" && game.carrier ? game.carrier : game.qb;
+for (const d of game.defenders) {
 const ang = Math.atan2(target.y - d.y, target.x - d.x);
 d.x += Math.cos(ang) * d.speed;
 d.y += Math.sin(ang) * d.speed;
-if (match.phase === "running" && Math.hypot(d.x - match.qb.x, d.y - match.qb.y) < d.r + match.qb.r) {
-const approxYards = Math.round(((match.qb.x - 80) / 640) * 100) - match.yardLine;
-finishDrive(approxYards, false, false);
+if (Math.hypot(d.x - target.x, d.y - target.y) < 16) {
+if (game.state === "aiming") {
+setStatus("SACKED!");
+resolveTackle(game.qb.x);
+} else if (game.state === "run") {
+resolveTackle(game.carrier.x);
+}
 return;
 }
 }
 }
+}
+function drawPlayer(x, y, jersey, helmet) {
+ctx.fillStyle = "rgba(0,0,0,0.35)";
+ctx.fillRect(x - 7, y + 7, 14, 4);
+ctx.fillStyle = jersey;
+ctx.fillRect(x - 7, y - 4, 14, 12);
+ctx.fillStyle = helmet;
+ctx.fillRect(x - 5, y - 10, 10, 7);
+}
 function draw() {
 ctx.clearRect(0, 0, canvas.width, canvas.height);
-// Yard lines & endzones
-ctx.fillStyle = "#1b5e20";
+// Endzones
+ctx.fillStyle = "#1864ab";
 ctx.fillRect(0, 0, 80, canvas.height);
-ctx.fillStyle = "#b71c1c";
-ctx.fillRect(720, 0, 80, canvas.height);
-ctx.strokeStyle = "rgba(255,255,255,0.45)";
+ctx.fillStyle = "#c92a2a";
+ctx.fillRect(760, 0, 80, canvas.height);
+// Yard lines & First Down Marker
+ctx.strokeStyle = "rgba(255,255,255,0.5)";
 ctx.lineWidth = 2;
-for (let x = 144; x < 720; x += 64) {
+for (let y = 10; y <= 90; y += 10) {
+const x = yardToX(y);
 ctx.beginPath();
 ctx.moveTo(x, 0);
 ctx.lineTo(x, canvas.height);
 ctx.stroke();
 }
-// WR
-ctx.fillStyle = "#ffd166";
+// Line of scrimmage (blue) & First down (yellow)
+ctx.strokeStyle = "#4dabf7";
+ctx.lineWidth = 3;
 ctx.beginPath();
-ctx.arc(match.wr.x, match.wr.y, match.wr.r, 0, Math.PI * 2);
-ctx.fill();
-// QB / Carrier
-ctx.fillStyle = "#4cc9f0";
-ctx.beginPath();
-ctx.arc(match.qb.x, match.qb.y, match.qb.r, 0, Math.PI * 2);
-ctx.fill();
-// Defenders
-ctx.fillStyle = "#ff595e";
-for (const d of match.defenders) {
-ctx.beginPath();
-ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-ctx.fill();
-}
-// Ball
-ctx.fillStyle = "#8d5524";
-ctx.beginPath();
-ctx.ellipse(match.ball.x, match.ball.y, 7, 4, 0, 0, Math.PI * 2);
-ctx.fill();
-// Aiming line
-if (match.dragStart && match.dragCurr && match.phase === "aiming") {
-const dx = match.dragStart.x - match.dragCurr.x;
-const dy = match.dragStart.y - match.dragCurr.y;
-ctx.strokeStyle = "#ffffff";
-ctx.setLineDash([6, 4]);
-ctx.beginPath();
-ctx.moveTo(match.qb.x, match.qb.y);
-ctx.lineTo(match.qb.x + dx, match.qb.y + dy);
+ctx.moveTo(yardToX(game.yard), 0);
+ctx.lineTo(yardToX(game.yard), canvas.height);
 ctx.stroke();
-ctx.setLineDash([]);
+const fdYard = Math.min(100, game.yard + game.toGo);
+ctx.strokeStyle = "#ffd43b";
+ctx.beginPath();
+ctx.moveTo(yardToX(fdYard), 0);
+ctx.lineTo(yardToX(fdYard), canvas.height);
+ctx.stroke();
+// Players
+drawPlayer(game.qb.x, game.qb.y, "#1971c2", "#ffd43b");
+drawPlayer(game.rb.x, game.rb.y, "#2f9e44", "#ffd43b");
+drawPlayer(game.wr1.x, game.wr1.y, "#1971c2", "#ffffff");
+drawPlayer(game.wr2.x, game.wr2.y, "#1971c2", "#ffffff");
+for (const d of game.defenders) {
+drawPlayer(d.x, d.y, "#e03131", "#212529");
+}
+// Ball & shadow
+ctx.fillStyle = "rgba(0,0,0,0.4)";
+ctx.beginPath();
+ctx.ellipse(game.ball.x, game.ball.y + 6, 6, 3, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#7f4f24";
+ctx.beginPath();
+ctx.ellipse(game.ball.x, game.ball.y - game.ball.z, 7, 4, 0, 0, Math.PI * 2);
+ctx.fill();
+// Retro Bowl dotted aim line
+if (game.dragStart && game.dragNow && game.state === "aiming") {
+const dx = game.dragStart.x - game.dragNow.x;
+const dy = game.dragStart.y - game.dragNow.y;
+ctx.fillStyle = "#ffffff";
+for (let i = 1; i <= 8; i++) {
+const t = i / 8;
+ctx.fillRect(game.qb.x + dx * t - 2, game.qb.y + dy * t - 2, 4, 4);
 }
 }
-function updateHUD() {
-document.getElementById("hudTeam").textContent = ${career.team} (QB${career.qbLevel}/WR${career.wrLevel});
-document.getElementById("hudRecord").textContent = ${career.wins}W-${career.losses}L;
-document.getElementById("hudWeek").textContent = career.week;
-document.getElementById("hudCoins").textContent = career.coins;
-document.getElementById("hudScore").textContent = ${career.team} ${match.myScore} - ${match.oppScore} CPU;
-document.getElementById("hudDown").textContent = ${match.down} & ${match.toGo} (@${match.yardLine});
 }
-document.getElementById("btnPlayDrive").addEventListener("click", () => {
-if (match.phase === "end") startNewGame();
-else setupPlay();
-});
-document.getElementById("btnSimGame").addEventListener("click", simRestOfGame);
-document.getElementById("btnUpgradeQB").addEventListener("click", () => {
-if (career.coins >= 5) {
-career.coins -= 5;
-career.qbLevel += 1;
-saveCareer(QB upgraded to Lv.${career.qbLevel}!);
-} else {
-setStatus("Need 5 coins to upgrade QB.");
+function refreshUI() {
+document.getElementById("uiTeam").textContent = career.team;
+document.getElementById("uiRecord").textContent = ${career.wins}-${career.losses};
+document.getElementById("uiYear").textContent = career.year;
+document.getElementById("uiWeek").textContent = career.week;
+document.getElementById("uiQtr").textContent = game.qtr;
+const mins = Math.floor(Math.max(0, game.clock) / 60);
+const secs = String(Math.max(0, game.clock) % 60).padStart(2, "0");
+document.getElementById("uiClock").textContent = ${mins}:${secs};
+document.getElementById("uiScore").textContent = ${career.team} ${game.myScore} - ${game.oppScore} CPU;
+document.getElementById("uiCC").textContent = career.cc;
+document.getElementById("uiFans").textContent = ${career.fans}%;
+document.getElementById("statQB").textContent = career.qb;
+document.getElementById("statWR").textContent = career.wr;
+document.getElementById("statRB").textContent = career.rb;
+document.getElementById("statDEF").textContent = career.def;
 }
-});
-document.getElementById("btnUpgradeWR").addEventListener("click", () => {
-if (career.coins >= 5) {
-career.coins -= 5;
-career.wrLevel += 1;
-saveCareer(WR upgraded to Lv.${career.wrLevel}!);
-} else {
-setStatus("Need 5 coins to upgrade WR.");
+function upgrade(stat, cost) {
+if (career.cc < cost) {
+setStatus(Not enough Coaching Credits (need ${cost} CC).);
+return;
 }
-});
-document.getElementById("btnExport").addEventListener("click", () => {
+if (career[stat] >= 5) {
+setStatus("Already maxed out at 5 Stars!");
+return;
+}
+career.cc -= cost;
+career[stat] += 1;
+saveCareer(Upgraded ${stat.toUpperCase()} to ${career[stat]} Stars!);
+}
+function renameTeam() {
+const val = document.getElementById("teamInput").value.trim().toUpperCase();
+if (val) {
+career.team = val.slice(0, 12);
+saveCareer(Team renamed to ${career.team}!);
+}
+}
+function exportSave() {
 const code = btoa(JSON.stringify(career));
-const box = document.getElementById("saveCode");
-box.value = code;
-box.select();
-setStatus("Save code generated in box. Copy it to keep a backup.");
-});
-document.getElementById("btnImport").addEventListener("click", () => {
+navigator.clipboard?.writeText(code);
+prompt("Copy your save code below:", code);
+}
+function importSave() {
+const code = prompt("Paste your save code:");
+if (!code) return;
 try {
-const raw = atob(document.getElementById("saveCode").value.trim());
-career = { ...defaultState(), ...JSON.parse(raw) };
-saveCareer("Save code loaded!");
+career = { ...defaultCareer(), ...JSON.parse(atob(code.trim())) };
+saveCareer("Save code restored!");
 } catch {
 setStatus("Invalid save code.");
 }
-});
-document.getElementById("btnReset").addEventListener("click", () => {
-career = defaultState();
-startNewGame();
-saveCareer("Started a fresh career.");
-});
+}
+function resetSave() {
+if (confirm("Start a brand-new career? This erases current progress.")) {
+career = defaultCareer();
+saveCareer("New career started!");
+startNewMatch();
+}
+}
 function loop() {
 update();
 draw();
 requestAnimationFrame(loop);
 }
-startNewGame();
-updateHUD();
+refreshUI();
 loop();
-
-
-
-<FollowUp>
-Tell me what you'd like to add next so I can customize the code for you:
-* **Defensive plays** or **kicking/field goals**
-* **Playbook selection** (slant, deep post, screen, run)
-* **More roster positions** (RB, TE, DB) or **team customization**
-</FollowUp>
